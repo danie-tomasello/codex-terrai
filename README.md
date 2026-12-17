@@ -1,8 +1,15 @@
 # TerrAI per Codex
 
-Apri questa cartella come progetto Codex. L'[AGENTS.md](AGENTS.md) definisce la delega automatica. I ruoli sono in [`.codex/agents`](.codex/agents) e le skill in [`.agents/skills`](.agents/skills). La cartella fa parte del checkout e riusa gli script e i template TerrAI in `../agent`.
+Apri questa cartella come progetto Codex. L'[AGENTS.md](AGENTS.md) definisce la delega automatica. I ruoli sono in [`.codex/agents`](.codex/agents) e le skill, gli script e i template per inizializzare Taranto sono in [`.agents/skills`](.agents/skills).
 
-Per gli script servono Node con `node:sqlite` e Python 3.11+. Il validatore usa PyYAML e il downloader Normattiva usa `normattiva2md`, elencati nelle [dipendenze condivise](../agent/tools/requirements.in). Per i CAD consulta la [configurazione di FreeCAD e AutoCAD](cad-mcp.md).
+Per inizializzare Taranto servono Node.js 22.13+ con `node:sqlite`, Python 3.11+ e accesso a Internet per scaricare le dipendenze e consultare le fonti ufficiali. Dalla radice del clone, su Windows, installa le [dipendenze Python](requirements.txt) in un ambiente locale.
+
+```powershell
+python -m venv .terrai-runtime/venv
+& .terrai-runtime/venv/Scripts/python.exe -m pip install -r requirements.txt
+```
+
+Il bootstrap crea lo storage, l'indice e il registro nella radice del clone. Per i CAD consulta la [configurazione di FreeCAD e AutoCAD](cad-mcp.md).
 
 ## Agente principale
 

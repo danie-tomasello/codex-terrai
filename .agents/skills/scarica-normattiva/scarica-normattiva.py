@@ -271,9 +271,8 @@ def main():
     try:
         from normattiva2md import convert_url
     except ImportError:
-        raise SystemExit("ERRORE: manca il pacchetto 'normattiva2md'. Nel container: "
-                         "pip3 install --break-system-packages normattiva2md "
-                         "(o aggiungilo a agent/tools/requirements.txt e ribuilda l'immagine).")
+        raise SystemExit("ERRORE: manca il pacchetto 'normattiva2md'. Installa le dipendenze dal requirements.txt del workspace "
+                         "con lo stesso interprete Python.")
 
     if args.inizializza:
         payload, exit_code = inizializza_nucleo(
