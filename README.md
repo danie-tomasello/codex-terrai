@@ -13,6 +13,10 @@ Il bootstrap crea lo storage, l'indice e il registro nella radice del clone. Per
 
 ## Controllo degli aggiornamenti normativi
 
+Per una verifica notturna con ricerca web e **GPT-6.2 Sol**, configura l'automazione locale in Codex e usa la [procedura versionata](docs/verifica-notturna.md).
+
+### Confronto tecnico degli URL archiviati
+
 Dal clone che contiene lo storage inizializzato, esegui il controllo manuale o registralo nell'Utilità di pianificazione di Windows.
 
 ```powershell
