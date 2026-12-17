@@ -11,6 +11,21 @@ python -m venv .terrai-runtime/venv
 
 Il bootstrap crea lo storage, l'indice e il registro nella radice del clone. Per i CAD consulta la [configurazione di FreeCAD e AutoCAD](cad-mcp.md).
 
+## Controllo degli aggiornamenti normativi
+
+Dal clone che contiene lo storage inizializzato, esegui il controllo manuale o registralo nell'Utilità di pianificazione di Windows.
+
+```powershell
+& .terrai-runtime/venv/Scripts/python.exe -B scripts/verifica-aggiornamenti.py
+& ./scripts/pianifica-verifica-norme.ps1
+```
+
+Il controllo confronta il testo degli atti Normattiva, il testo visibile delle pagine HTML e gli hash dei PDF già dichiarati nei metadati. Una differenza è un candidato da verificare sulla fonte ufficiale. Le risorse prive di un confronto automatico vengono indicate nel rapporto. La verifica riguarda gli URL già censiti. La scoperta autonoma di nuovi atti pubblicati altrove richiede una ricerca sulle fonti ufficiali.
+
+Lo storage viene letto in sola lettura. I rapporti si trovano in `.terrai-runtime/verifiche-norme/`, esclusa da Git. Il codice di uscita è 2 in caso di verifica incompleta per errori. Per una prova su un singolo atto aggiungi `--slug legge-241-1990-procedimento-amministrativo` al comando manuale.
+
+Windows esegue il controllo ogni giorno alle 03:00, all'ora locale, nella sessione dell'utente che registra l'attività. Il computer deve essere acceso e l'utente deve avere una sessione attiva. Ripetendo il comando aggiorni la stessa attività. Se usi più cloni, assegna a ciascuno un nome distinto con `-NomeAttivita`.
+
 ## Agente principale
 
 Codex usa direttamente [`analisi-terreno`](.agents/skills/analisi-terreno/SKILL.md) per valutare la particella e integrare fonti e lacune. Delega autonomamente le operazioni specialistiche che servono per completare l'analisi.
