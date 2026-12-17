@@ -1,0 +1,14 @@
+[agents]
+enabled = true
+
+[mcp_servers.freecad_bim]
+command = "C:/Users/Daniele/Desktop/test-grafo/terr-ai/codex-openclaw/codex-terrai/.cad-runtime/venv/Scripts/python.exe"
+cwd = "C:/Users/Daniele/Desktop/test-grafo/terr-ai/codex-openclaw/codex-terrai/.cad-runtime/freecad-bim-agent"
+args = ["../../cad/server_freecad.py"]
+disabled_tools = ["execute_python"]
+required = false
+
+[mcp_servers.autocad]
+url = "http://127.0.0.1:7711/mcp"
+bearer_token_env_var = "TERRAI_AUTOGAD_MCP_TOKEN"
+required = false

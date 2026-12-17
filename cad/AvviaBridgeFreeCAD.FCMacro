@@ -1,0 +1,154 @@
+"""Avvia il bridge XML-RPC locale usato dal server MCP FreeCAD di TerrAI."""
+
+import importlib.util
+from pathlib import Path
+from threading import Thread
+from xmlrpc.server import SimpleXMLRPCServer
+
+import FreeCAD as App
+from PySide import QtCore
+
+
+def avvia_bridge() -> None:
+    if getattr(App, "_terrai_bridge", None) is not None:
+        App.Console.PrintMessage("Il bridge TerrAI è già attivo.\n")
+        return
+
+    progetto = Path(__file__).resolve().parents[1]
+    sorgente = progetto / ".cad-runtime" / "freecad-bim-agent" / "freecad_bridge.py"
+    if not sorgente.is_file():
+        raise FileNotFoundError(f"Connettore FreeCAD assente: {sorgente}")
+    spec = importlib.util.spec_from_file_location("terrai_freecad_bridge", sorgente)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Impossibile caricare il bridge: {sorgente}")
+    bridge_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bridge_module)
+    bridge_module.ALLOWED_EXPORT_DIR = str(progetto)
+
+    class BridgeTerrAI(bridge_module.RobustFreeCADBridge):
+        def _dispatch(self, method: str, params: tuple) -> object:
+            if method.startswith("_") or method in {"run_python", "hot_reload"}:
+                raise ValueError(f"Operazione non esposta: {method}")
+            return super()._dispatch(method, params, retries=0)
+
+        def erstelle_2d_ansicht(
+            self, quell_name: str, richtung: str = "Front", name: str = "2D_Ansicht"
+        ) -> str:
+            doc = App.ActiveDocument
+            sorgente_disegno = self._get_obj(quell_name)
+            if doc is None or sorgente_disegno is None:
+                return f"Fehler: oggetto FreeCAD assente: {quell_name}"
+            pagine = [obj for obj in doc.Objects if obj.TypeId == "TechDraw::DrawPage"]
+            if pagine:
+                return super().erstelle_2d_ansicht(quell_name, richtung, name)
+
+            direzioni = {"front": (0, -1, 0), "top": (0, 0, -1), "right": (1, 0, 0)}
+            direzione = direzioni.get(richtung.lower())
+            if direzione is None:
+                return f"Fehler: direzione TechDraw non supportata: {richtung}"
+            limiti = sorgente_disegno.Shape.BoundBox
+            larghezza = max(limiti.XLength, limiti.YLength, limiti.ZLength)
+            scala = next(
+                (n for n in (1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000)
+                 if larghezza / n <= 170),
+                5000,
+            )
+            pagina = doc.addObject("TechDraw::DrawPage", "Seite")
+            template = doc.addObject("TechDraw::DrawSVGTemplate", "Vorlage")
+            template.Template = str(progetto / "cad" / "TechDraw-A4.svg")
+            pagina.Template = template
+            pagina.Scale = 1 / scala
+            vista = doc.addObject("TechDraw::DrawViewPart", name)
+            vista.Direction = App.Vector(*direzione)
+            vista.ScaleType = "Custom"
+            vista.Scale = 1 / scala
+            vista.X = 148.5
+            vista.Y = 105
+            pagina.addView(vista)
+            vista.Source = [sorgente_disegno]
+            doc.recompute()
+            return f"Vista TechDraw: {vista.Label} (1:{scala})"
+
+        def exportiere_pdf(self, dateipfad: str = "plan.pdf") -> str:
+            import FreeCADGui as Gui
+            import TechDrawGui
+
+            doc = App.ActiveDocument
+            if doc is None:
+                return "Fehler: nessun documento attivo."
+            pagine = [obj for obj in doc.Objects if obj.TypeId == "TechDraw::DrawPage"]
+            selezione = [obj for obj in Gui.Selection.getSelection() if obj in pagine]
+            candidate = selezione or pagine
+            if len(candidate) != 1:
+                return "Fehler: selezionare una sola tavola TechDraw da esportare."
+            pagina = candidate[0]
+            if not pagina.Template or not pagina.Template.Template or not pagina.Views:
+                return "Fehler: la tavola TechDraw richiede un template e almeno una vista."
+            output = Path(self._sanitize_path(dateipfad))
+            if output.exists():
+                return f"Fehler: il file esiste già: {output}"
+            pagina.ViewObject.doubleClicked()
+            TechDrawGui.exportPageAsPdf(pagina, str(output))
+            if not output.is_file() or output.stat().st_size == 0:
+                return "Fehler: FreeCAD non ha prodotto il PDF."
+            return f"PDF esportato: {output}"
+
+        def mostra_progetto(
+            self, percorso: str, tavola: str | None = None
+        ) -> dict[str, str | bool]:
+            import FreeCADGui as Gui
+
+            if not Path(percorso).is_absolute():
+                raise ValueError("È richiesto il percorso assoluto del modello FCStd.")
+            file = Path(self._sanitize_path(percorso))
+            if file.suffix.lower() != ".fcstd" or not file.is_file():
+                raise ValueError(f"Modello FCStd inesistente: {file}")
+            doc = next(
+                (obj for obj in App.listDocuments().values()
+                 if obj.FileName and Path(obj.FileName).resolve() == file),
+                None,
+            )
+            gia_aperto = doc is not None
+            if doc is None:
+                doc = App.openDocument(str(file))
+            App.setActiveDocument(doc.Name)
+            Gui.setActiveDocument(doc.Name)
+
+            if tavola:
+                pagina = doc.getObject(tavola)
+                if pagina is None or pagina.TypeId != "TechDraw::DrawPage":
+                    raise ValueError(f"Tavola TechDraw inesistente: {tavola}")
+                pagina.ViewObject.doubleClicked()
+            else:
+                Gui.activateView("Gui::View3DInventor", True)
+                vista = Gui.activeDocument().activeView()
+                vista.viewAxonometric()
+                vista.fitAll()
+
+            finestra = Gui.getMainWindow()
+            finestra.setWindowState(finestra.windowState() & ~QtCore.Qt.WindowMinimized)
+            finestra.show()
+            finestra.raise_()
+            finestra.activateWindow()
+            Gui.updateGui()
+            return {
+                "path": str(file),
+                "document": doc.Name,
+                "view": tavola or "3D",
+                "already_open": gia_aperto,
+                "foreground": finestra.isActiveWindow(),
+            }
+
+    server = SimpleXMLRPCServer(
+        ("127.0.0.1", bridge_module.PORT), allow_none=True, logRequests=False
+    )
+    server.register_instance(BridgeTerrAI())
+    timer = QtCore.QTimer()
+    timer.timeout.connect(bridge_module.process_requests)
+    timer.start(50)
+    App._terrai_bridge = (server, timer)
+    Thread(target=server.serve_forever, daemon=True).start()
+    App.Console.PrintMessage(f"Bridge TerrAI attivo. Area file: {progetto}\n")
+
+
+avvia_bridge()

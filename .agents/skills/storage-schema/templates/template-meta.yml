@@ -1,0 +1,83 @@
+# Template del registry canonico — copiare in storage/meta/<slug>.meta.yml.
+schema_version: 1
+document_id: "" # UUID stabile, non cambia con slug o percorsi
+slug: ""
+tipo: "" # norma | delibera | piano | sorgente | analisi
+
+identita:
+  titolo: ""
+  riferimento: null
+  data_atto: null # YYYY-MM-DD
+  ente_emittente: null
+
+giurisdizione:
+  livello: "" # nazionale | regionale | comunale
+  regione: null
+  comune: null
+
+classificazione:
+  materie: []
+
+# Obbligatorio per norma, delibera e piano; facoltativo per sorgente e analisi.
+normativa:
+  stato: vigente # vigente | modificata | abrogata | proposta
+  vigente_dal: null # YYYY-MM-DD, se determinabile
+  vigente_al: null # YYYY-MM-DD, se cessata
+  verificata_il: null # timestamp con fuso dell'ultima verifica su fonte primaria
+
+acquisizione:
+  stato: processing # acquired | processing | error
+  # Obbligatorio per acquired. Usa data E ora con fuso, es. 2026-07-26T18:52:00+02:00:
+  # l'istante di un'acquisizione appena fatta lo conosci. La data pura (2026-07-26) vale
+  # come mezzanotte UTC ed è da riservare ai backfill, quando l'ora è ignota.
+  acquisito_il: null
+  errore: null # per error: {codice: "...", messaggio: "...", avvenuto_il: "..."}
+
+risorse:
+  fonti: []
+  # Normattiva:
+  # - tipo: normattiva
+  #   urn: urn:nir:stato:...
+  #   url: https://www.normattiva.it/...
+  #   data_vigenza: YYYY-MM-DD
+  #   codice_redaz: null
+  # File caricato dall'utente (qualsiasi formato):
+  # - tipo: file
+  #   file: <slug>--<nome-originale>.<ext>
+  #   sha256: <64 caratteri esadecimali minuscoli>
+  #   media_type: application/pdf
+  #   retrieved_at: "2026-09-09T12:00:00+02:00"
+  # File scaricato dal web:
+  # - tipo: web
+  #   file: <slug>--<nome-originale>.<ext>
+  #   url: https://esempio.it/download/documento.xlsx
+  #   sha256: <64 caratteri esadecimali minuscoli>
+  #   media_type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+  #   retrieved_at: "2026-09-09T12:00:00+02:00"
+  testi: []
+  # - file: <slug>.testo.md
+  #   sha256: <64 caratteri esadecimali minuscoli>
+  #   media_type: text/markdown
+  #   retrieved_at: "2026-09-09T12:00:00+02:00"
+  dati: []
+  # Ogni voce locale dichiara anche sha256, media_type e retrieved_at come per testi.
+  # - file: <slug>.sqlite
+  # - file: <slug>.normattiva.json
+  nodi_grafo: []
+  # - path: storage/grafo/.../scheda.md
+  #   principale: true
+  #   sha256: <64 caratteri esadecimali minuscoli>
+  #   media_type: text/markdown
+  #   retrieved_at: "2026-09-09T12:00:00+02:00"
+
+relazioni:
+  # UUID delle entità sorgente, verificati contro il registry: un UUID che non
+  # corrisponde a nessun meta è un errore, non un warning.
+  derivato_da: []
+  # Fonti non più nel registry: ce le sposta `rimuovi-documento` quando cancelli un
+  # documento da cui questa entità deriva. Non soggetto a integrità referenziale.
+  fonti_rimosse: []
+  # - document_id: "..."
+  #   slug: "..."
+  #   rimossa_il: "2026-07-28T12:40:00+02:00"
+  # Un'analisi richiede almeno una fonte fra derivato_da e fonti_rimosse.

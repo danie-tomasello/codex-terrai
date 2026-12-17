@@ -1,0 +1,22 @@
+# Archivi, indici e registri generati da TerrAI
+/storage/
+/index.md
+/log.md
+/.terrai-bootstrap/
+/.terrai-runtime/
+
+# Runtime CAD e cartografie di progetto
+/.cad-runtime/
+/Cartografie_SIT_*/
+*.FCStd
+*.FCStd1
+*.FCBak
+*.dwg
+*.dxf
+*.bak
+*.dwl
+*.dwl2
+
+# Cache Python
+__pycache__/
+*.py[cod]
