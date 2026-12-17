@@ -1,3 +1,2 @@
 normattiva2md==2.1.16
 PyYAML==6.0.3
-requests==2.34.2
